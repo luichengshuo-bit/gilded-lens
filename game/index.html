@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gilded Lens — Spot the Difference Masterpiece</title>
+  <style>
+    :root {
+      --bg-dark: #12100e;
+      --bg-panel: #1b1612;
+      --bg-card: #241e18;
+      --brass: #e4b85b;
+      --brass-hover: #f3cb73;
+      --brass-dark: #9a762b;
+      --parchment: #f7efe2;
+      --parchment-dim: #c5b59b;
+      --emerald: #2ecc71;
+      --emerald-glow: rgba(46, 204, 113, 0.4);
+      --coral: #e74c3c;
+      --amber: #f39c12;
+      --shadow: rgba(0, 0, 0, 0.7);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: radial-gradient(circle at center, #261f18 0%, var(--bg-dark) 100%);
+      color: var(--parchment);
+      font-family: system-ui, -apple-system, sans-serif;
+      width: 1280px; height: 720px;
+      overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    }
+    #app {
+      width: 1280px; height: 720px;
+      display: flex; flex-direction: column;
+      position: relative;
+      background: var(--bg-dark);
+      border: 4px solid var(--brass-dark);
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 10px 30px var(--shadow);
+    }
+    #hud {
+      height: 66px; background: linear-gradient(to bottom, #2b221a, #1a1410);
+      border-bottom: 2px solid var(--brass-dark);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px; z-index: 10;
+    }
+    .hud-group { display: flex; align-items: center; gap: 6px; }
+    .brand {
+      font-size: 16px; font-weight: 900; letter-spacing: 0.5px; color: var(--brass);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .brand span { font-size: 9px; background: var(--brass-dark); color: var(--parchment); padding: 2px 4px; border-radius: 4px; font-weight: 600; }
+    .pill {
+      background: var(--bg-card); border: 1px solid var(--brass-dark);
+      padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      display: flex; align-items: center; gap: 4px; color: var(--parchment);
+      white-space: nowrap;
+    }
+    .pill-highlight { color: var(--brass); border-color: var(--brass); }
+    .pill-count { background: var(--brass); color: #000; padding: 2px 5px; border-radius: 4px; font-weight: 800; }
+    .pips { display: flex; gap: 2px; }
+    .pip { width: 6px; height: 6px; border-radius: 50%; background: #423528; border: 1px solid var(--brass-dark); }
+    .pip.found { background: var(--emerald); border-color: var(--emerald); box-shadow: 0 0 5px var(--emerald); }
+
+    .timer-container {
+      width: 118px; height: 14px; background: #110d0a; border: 1px solid var(--brass-dark);
+      border-radius: 7px; overflow: hidden; position: relative;
+    }
+    #timer-fill {
+      height: 100%; width: 100%; background: var(--emerald); transition: width 0.2s linear, background-color 0.5s;
+    }
+    #timer-fill.warn { background: var(--amber); }
+    #timer-fill.danger { background: var(--coral); animation: pulse-danger 0.8s infinite alternate; }
+    @keyframes pulse-danger { from { opacity: 1; } to { opacity: 0.5; } }
+    #timer-text { position: absolute; width: 100%; height: 100%; top: 0; left: 0; font-size: 9px; font-weight: 800; text-align: center; line-height: 12px; color: #fff; text-shadow: 0 1px 2px #000; }
+
+    .btn {
+      background: linear-gradient(to bottom, #382c22, #211913);
+      border: 1px solid var(--brass); color: var(--brass);
+      padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 3px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--brass); color: #111; transform: translateY(-1px); box-shadow: 0 4px 8px rgba(228,184,91,0.3); }
+    .btn:active { transform: translateY(1px); }
+    .btn.active { background: var(--brass); color: #111; }
+
+    #stage {
+      flex: 1; display: flex; justify-content: center; align-items: center; gap: 24px;
+      padding: 10px 24px; background: radial-gradient(circle at center, #1e1713 0%, #100c0a 100%);
+      position: relative;
+    }
+    .panel-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      transition: transform 0.1s;
+    }
+    .panel-wrap.shake { animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+      40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+    .panel-header {
+      font-size: 12px; font-weight: 800; color: var(--brass); letter-spacing: 1px;
+      display: flex; justify-content: space-between; width: 580px; padding: 0 4px;
+    }
+    .canvas-frame {
+      width: 584px; height: 512px; background: #0c0907;
+      border: 3px solid var(--brass); border-radius: 4px;
+      box-shadow: 0 8px 24px var(--shadow), inset 0 0 10px rgba(0,0,0,0.9);
+      position: relative; overflow: hidden;
+      cursor: crosshair;
+    }
+    canvas { display: block; width: 580px; height: 508px; }
+
+    #bottom-bar {
+      height: 40px; background: #16110e; border-top: 1px solid var(--brass-dark);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+      font-size: 12px; color: var(--parchment-dim);
+    }
+    #status-bar { font-weight: 600; color: var(--parchment); display: flex; align-items: center; gap: 8px; }
+    #scene-tabs { display: flex; gap: 6px; }
+    .scene-tab {
+      background: #221a14; border: 1px solid #4a3b2b; color: var(--parchment-dim);
+      padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .scene-tab:hover { border-color: var(--brass); color: var(--brass); }
+    .scene-tab.active { background: var(--brass-dark); border-color: var(--brass); color: var(--parchment); font-weight: 800; }
+
+    #overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(10, 8, 6, 0.56); backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center; z-index: 100;
+      opacity: 1; transition: opacity 0.25s;
+    }
+    #overlay.hidden { opacity: 0; pointer-events: none; }
+    .modal-card {
+      background: linear-gradient(to bottom, #2a2119, #17120e);
+      border: 3px solid var(--brass); border-radius: 8px;
+      width: 560px; padding: 28px; box-shadow: 0 15px 40px rgba(0,0,0,0.9);
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+    }
+    .modal-title { font-size: 26px; font-weight: 900; color: var(--brass); letter-spacing: 1px; }
+    .modal-subtitle { font-size: 14px; color: var(--parchment-dim); line-height: 1.4; }
+    .modal-stars { font-size: 28px; color: #f5c542; letter-spacing: 6px; text-shadow: 0 2px 8px rgba(228,184,91,0.5); margin: -4px 0; }
+    .modal-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; margin: 6px 0; }
+    .stat-box { background: #130f0c; border: 1px solid var(--brass-dark); border-radius: 6px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-label { font-size: 10px; color: var(--parchment-dim); margin-bottom: 4px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    .stat-val { font-size: 17px; font-weight: 900; color: var(--brass); }
+    .modal-actions { display: flex; gap: 12px; margin-top: 10px; }
+    .modal-actions .btn { padding: 10px 20px; font-size: 14px; }
+
+    .keybind-list { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; max-height: 280px; overflow-y: auto; padding-right: 4px; }
+    .keybind-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; border-bottom: 1px solid rgba(228,184,91,0.15); padding-bottom: 6px; }
+    .keybind-pill { background: #18120e; border: 1px solid var(--brass); color: var(--brass); padding: 2px 8px; border-radius: 4px; font-weight: 700; font-family: monospace; font-size: 12px; }
+
+    .float-popup {
+      position: absolute; font-size: 16px; font-weight: 900; color: var(--emerald);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9); pointer-events: none;
+      animation: float-up 0.9s ease-out forwards; z-index: 50;
+    }
+    @keyframes float-up {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      50% { transform: translateY(-25px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-50px) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="brand">GILDED LENS <span>SPOT 2.0</span></div>
+        <div class="pill pill-highlight" id="scene-title">Sunlit Attic Atelier</div>
+        <div class="pill" id="diff-badge">EASY</div>
+      </div>
+      <div class="hud-group">
+        <div class="pill">
+          <span>FOUND</span>
+          <span class="pill-count" id="remaining-num">0 / 6</span>
+          <div class="pips" id="pips"></div>
+        </div>
+        <div class="pill" id="left-badge" style="background: #e4b85b; color: #120d08; font-weight: 900; font-size: 13px; padding: 4px 10px;">3 LEFT</div>
+        <div class="pill">
+          <div class="timer-container">
+            <div id="timer-fill"></div>
+            <div id="timer-text">120s</div>
+          </div>
+        </div>
+        <div class="pill" title="Mistakes (Max 5)">MISS <span id="mistakes-val">0/5</span></div>
+        <div class="pill" title="Score">SCORE <span id="score-val">0</span></div>
+        <div class="pill" title="Streak">STREAK <span id="streak-val">x0</span></div>
+      </div>
+      <div class="hud-group">
+        <button class="btn" id="btn-hint" title="Get Hint">HINT (3)</button>
+        <button class="btn" id="btn-scenes" title="Scene Select">SCENES</button>
+        <button class="btn" id="btn-remix" title="Toggle Seeded Remix">REMIX</button>
+        <button class="btn" id="btn-sound" title="Toggle Sound">AUDIO</button>
+        <button class="btn" id="btn-help" title="Help">HELP</button>
+        <button class="btn" id="btn-restart" title="Restart">RESET</button>
+      </div>
+    </div>
+
+    <!-- Center Stage -->
+    <div id="stage">
+      <div class="panel-wrap" id="wrap-left">
+        <div class="panel-header"><span>ORIGINAL</span><span>LEFT PANEL</span></div>
+        <div class="canvas-frame">
+          <canvas id="canvas-left" width="580" height="508"></canvas>
+        </div>
+      </div>
+      <div class="panel-wrap" id="wrap-right">
+        <div class="panel-header"><span id="right-plaque">VARIANT — 6 LEFT</span><span>RIGHT PANEL</span></div>
+        <div class="canvas-frame">
+          <canvas id="canvas-right" width="580" height="508"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div id="bottom-bar">
+      <div id="status-bar"><span>Welcome to Gilded Lens. Compare panels to find differences!</span></div>
+      <div id="scene-tabs">
+        <button class="scene-tab active" data-idx="0">1. Attic</button>
+        <button class="scene-tab" data-idx="1">2. Glasshouse</button>
+        <button class="scene-tab" data-idx="2">3. Harbor</button>
+        <button class="scene-tab" data-idx="3">4. Market</button>
+        <button class="scene-tab" data-idx="4">5. Clockmaker</button>
+      </div>
+    </div>
+
+    <!-- Modal Overlay -->
+    <div id="overlay" class="hidden">
+      <div class="modal-card" id="modal-content">
+        <div class="modal-title" id="modal-title">SCENE CLEARED</div>
+        <div class="modal-stars" id="modal-stars">★ ★ ★</div>
+        <div class="modal-subtitle" id="modal-subtitle">Brilliant observation! You discovered all differences.</div>
+        <div class="modal-stats" id="modal-stats">
+          <div class="stat-box"><div class="stat-label">Time Bonus</div><div class="stat-val" id="stat-time">+420</div></div>
+          <div class="stat-box"><div class="stat-label">Accuracy</div><div class="stat-val" id="stat-acc">100%</div></div>
+          <div class="stat-box"><div class="stat-label">Streak Bonus</div><div class="stat-val" id="stat-streak">+300</div></div>
+          <div class="stat-box"><div class="stat-label">Total Score</div><div class="stat-val" id="stat-total">1250</div></div>
+        </div>
+        <div class="modal-actions" id="modal-actions">
+          <button class="btn" data-act="next-scene">Next Scene ➔</button>
+          <button class="btn" data-act="retry">Replay Scene</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="src/rng.js"></script>
+  <script src="src/scenes.js"></script>
+  <script src="src/art-common.js"></script>
+  <script src="src/art-day.js"></script>
+  <script src="src/art-night.js"></script>
+  <script src="src/artwork.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/engine.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
